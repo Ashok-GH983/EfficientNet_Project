@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TBI-6000 Hemorrhage Detection — System Design Diagrams</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg-primary: #F8FAFC;
+      --bg-surface: #FFFFFF;
+      --bg-card: #F1F5F9;
+      --border-color: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --accent-blue: #2563EB;
+      --accent-green: #16A34A;
+      --accent-coral: #DC2626;
+      --accent-purple: #7C3AED;
+      --accent-amber: #D97706;
+      --canvas-bg: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* TOP HEADER BAR */
+    header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge-proto {
+      background: #EFF6FF;
+      color: var(--accent-blue);
+      border: 1px solid #BFDBFE;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    h1 {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+
+    .header-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* NAVIGATION TABS */
+    nav.diagram-tabs {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 24px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: #F8FAFC;
+    }
+
+    .tab-btn.active {
+      color: var(--accent-blue);
+      border-bottom-color: var(--accent-blue);
+      background: #EFF6FF;
+    }
+
+    .tab-num {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .tab-btn.active .tab-num {
+      background: var(--accent-blue);
+      color: #FFFFFF;
+    }
+
+    /* MAIN CONTENT AREA */
+    .workspace {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 110px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* DIAGRAM VIEWPORT & CANVAS */
+    .viewport {
+      flex: 1;
+      background: #F1F5F9;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .viewport.grabbing {
+      cursor: grabbing;
+    }
+
+    #diagram-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      transition: transform 0.05s ease-out;
+      background: var(--canvas-bg);
+      padding: 40px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      display: inline-block;
+    }
+
+    /* FLOATING CONTROLS TOOLBAR */
+    .toolbar {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      gap: 4px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+      z-index: 100;
+    }
+
+    .tool-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .tool-btn:hover {
+      background: #EFF6FF;
+      color: var(--accent-blue);
+    }
+
+    .divider {
+      width: 1px;
+      background: var(--border-color);
+      margin: 4px 2px;
+    }
+
+    .zoom-level-text {
+      color: var(--accent-blue);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 8px 4px;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    /* RIGHT INFO SIDEBAR */
+    .sidebar {
+      width: 380px;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow-y: auto;
+    }
+
+    .sidebar-section {
+      padding: 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .sidebar-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .diagram-heading {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .diagram-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    /* COLOR PALETTE LEGEND */
+    .legend-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .legend-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1.5px solid transparent;
+      flex-shrink: 0;
+    }
+
+    /* METADATA CHIPS */
+    .meta-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 6px 0;
+      border-bottom: 1px solid #F1F5F9;
+    }
+
+    .meta-label { color: var(--text-muted); }
+    .meta-val { color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 11px; text-align: right; }
+
+    .btn-action-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .primary-btn {
+      background: var(--accent-blue);
+      color: #FFFFFF;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+
+    .primary-btn:hover { background: #1D4ED8; }
+
+    .secondary-btn {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid #CBD5E1;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+
+    .secondary-btn:hover { background: #F8FAFC; }
+
+    .disclaimer-box {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: #92400E;
+      line-height: 1.4;
+      margin-top: 10px;
+    }
+
+    /* CODE MODAL */
+    #code-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      width: 800px;
+      max-width: 90vw;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-content {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    pre code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #38BDF8;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <header>
+    <div class="brand-group">
+      <span class="badge-proto">Academic System Design</span>
+      <div>
+        <h1>TBI-6000 Intracranial Hemorrhage Detection & Classification</h1>
+        <div class="header-sub">EfficientNet-B3 + CBAM Attention | 6 Target Classes | Decision Support Prototype</div>
+      </div>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="../flowchart.png" target="_blank" class="secondary-btn" id="header-png-link">📥 View High-Res PNG</a>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="diagram-tabs" id="tab-nav">
+    <button class="tab-btn active" data-id="flowchart">
+      <span class="tab-num">1</span> End-to-End Flowchart
+    </button>
+    <button class="tab-btn" data-id="logical-diagram">
+      <span class="tab-num">2</span> Logical Architecture
+    </button>
+    <button class="tab-btn" data-id="behavioural-diagram">
+      <span class="tab-num">3</span> Behavioural Sequence
+    </button>
+    <button class="tab-btn" data-id="er-diagram">
+      <span class="tab-num">4</span> ER Data Model
+    </button>
+    <button class="tab-btn" data-id="data-flow-diagram">
+      <span class="tab-num">5</span> Level-1 Data Flow (DFD)
+    </button>
+  </nav>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <!-- CANVAS VIEWPORT -->
+    <div class="viewport" id="viewport">
+      <div id="diagram-stage">
+        <div id="mermaid-render-area"></div>
+      </div>
+
+      <!-- FLOATING TOOLBAR -->
+      <div class="toolbar">
+        <button class="tool-btn" id="btn-zoom-in" title="Zoom In">🔍 +</button>
+        <span class="zoom-level-text" id="zoom-text">100%</span>
+        <button class="tool-btn" id="btn-zoom-out" title="Zoom Out">🔍 −</button>
+        <div class="divider"></div>
+        <button class="tool-btn" id="btn-zoom-reset" title="Reset Zoom">↺ 100%</button>
+        <button class="tool-btn" id="btn-fit" title="Fit to Canvas">⛶ Fit Screen</button>
+        <div class="divider"></div>
+        <button class="tool-btn" id="btn-download-svg" title="Save SVG">SVG</button>
+        <button class="tool-btn" id="btn-download-png" title="Download High-Res PNG">PNG</button>
+        <button class="tool-btn" id="btn-view-code" title="View Mermaid Code">Source &lt;&gt;</button>
+        <button class="tool-btn" id="btn-fullscreen" title="Toggle Fullscreen">Full</button>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">Diagram Purpose &amp; Scope</div>
+        <h2 class="diagram-heading" id="sidebar-diagram-title">End-to-End Development Workflow</h2>
+        <p class="diagram-desc" id="sidebar-diagram-desc">
+          Complete machine learning lifecycle including TBI-6000 dataset validation, patient-aware leakage prevention, image standardization, EfficientNet-B3 + CBAM training, stopping checkpoints, and held-out test evaluation.
+        </p>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">System Context &amp; Assumptions</div>
+        <div class="meta-list">
+          <div class="meta-row"><span class="meta-label">Dataset:</span><span class="meta-val">TBI-6000 (Reported 6,000 PNGs)</span></div>
+          <div class="meta-row"><span class="meta-label">Target Classes (6):</span><span class="meta-val">EDH, IPH, IVH, Normal, SAH, SDH</span></div>
+          <div class="meta-row"><span class="meta-label">Backbone:</span><span class="meta-val">EfficientNet-B3 (Pretrained)</span></div>
+          <div class="meta-row"><span class="meta-label">Attention:</span><span class="meta-val">CBAM (Channel &amp; Spatial)</span></div>
+          <div class="meta-row"><span class="meta-label">Input Size:</span><span class="meta-val">300 × 300 px (3-ch RGB)</span></div>
+          <div class="meta-row"><span class="meta-label">Split Strategy:</span><span class="meta-val">Patient-ID if present; else 70/15/15</span></div>
+          <div class="meta-row"><span class="meta-label">Augmentation:</span><span class="meta-val">Training Only (Flips/Rotations)</span></div>
+          <div class="meta-row"><span class="meta-label">Explainability:</span><span class="meta-val">Grad-CAM (Diagnostic Aid Only)</span></div>
+        </div>
+
+        <div class="disclaimer-box">
+          ⚠️ <b>Academic Research Prototype:</b> Designed as an investigative clinical decision-support framework. Outputs do not constitute certified medical diagnoses.
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Unified Color Palette Legend</div>
+        <div class="legend-grid">
+          <div class="legend-item">
+            <span class="legend-swatch" style="background: #DCEBFA; border-color: #2563A6;"></span>
+            <span><b>Dataset &amp; Input:</b> TBI-6000 PNGs &amp; Manifests</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background: #DFF3E2; border-color: #2F855A;"></span>
+            <span><b>Preprocessing:</b> Validation, Resizing &amp; Tensors</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background: #FCE0DE; border-color: #C53030;"></span>
+            <span><b>Model &amp; Training:</b> EffNet-B3 Backbone &amp; Optimization</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background: #EDE2FA; border-color: #6B46C1;"></span>
+            <span><b>Attention &amp; Explainability:</b> CBAM &amp; Grad-CAM</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background: #FFF0C2; border-color: #B7791F;"></span>
+            <span><b>Classification:</b> Decisions, Softmax Head &amp; Top Class</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background: #E2E8F0; border-color: #475569;"></span>
+            <span><b>Data Stores:</b> Files, Checkpoints &amp; Metrics</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background: #F1F5F9; border-color: #64748B;"></span>
+            <span><b>External Actors:</b> Clinician / Researcher &amp; Sources</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Exports &amp; Source Files</div>
+        <div class="btn-action-group">
+          <a id="btn-direct-png" href="../flowchart.png" download class="primary-btn">📥 Download Presentation PNG (2x)</a>
+          <a id="btn-direct-html" href="flowchart.html" class="secondary-btn">🔗 Open Standalone HTML</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- CODE MODAL -->
+  <div id="code-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 style="font-size: 14px; font-weight: 600;">Mermaid Source Code (.mmd)</h3>
+        <button id="btn-close-modal" style="background: transparent; border: none; color: white; cursor: pointer; font-size: 16px;">✕</button>
+      </div>
+      <div class="modal-content">
+        <pre><code id="modal-code-body"></code></pre>
+      </div>
+      <div style="padding: 12px 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 8px;">
+        <button id="btn-copy-code" class="primary-btn">📋 Copy Code</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMBEDDED DIAGRAM METADATA & SOURCES -->
+  <script>
+    const DIAGRAM_DATA = {
+      'flowchart': {
+        title: 'End-to-End Model Development Flowchart',
+        desc: 'Maps the end-to-end experimental workflow from TBI-6000 data ingestion, validation checks, patient-aware leakage avoidance, and preprocessing pipeline, through EfficientNet-B3 + CBAM training, validation stopping checks, and held-out test evaluation.',
+        png: '../flowchart.png',
+        svg: '../render/flowchart.svg',
+        html: 'flowchart.html',
+        source: `%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#DCEBFA', 'edgeLabelBackground':'#FFFFFF', 'tertiaryColor': '#F8FAFC', 'fontFamily': 'Inter, system-ui, sans-serif'}}}%%
+flowchart TD
+    subgraph Header ["Intracranial Hemorrhage Detection and Classification — End-to-End Workflow"]
+        direction TB
+        Title["<b>Architecture: EfficientNet-B3 + CBAM Attention</b><br/>Dataset: TBI-6000 (6 Classes | 1,000 PNGs/Class Reported) | Academic Prototype"]
+    end
+
+    Start([<b>START: Initiate Pipeline</b>]) --> LoadData["<b>1. Load TBI-6000 Dataset</b><br/>Enumerate 6 class directories:<br/><i>epidural, intraparenchymal, intraventricular,<br/>normal, subarachnoid, subdural</i>"]
+
+    LoadData --> ValData["<b>2. Validate Input Images</b><br/>Verify PNG readability, resolution (H×W),<br/>color channels, duplicates, and class balance"]
+
+    ValData --> CheckValid{"<b>Validation Check</b><br/>Are all 6 classes valid<br/>and images readable?"}
+
+    CheckValid -- "No (Corrupted / Missing)" --> HandleErr["<b>Log Validation Errors</b><br/>Flag unreadable PNGs, inspect folder structure,<br/>and alert dataset curator"]
+    HandleErr --> HaltVal([<b>Halt / Re-inspect Dataset</b>])
+
+    CheckValid -- "Yes (Pass)" --> CheckMeta{"<b>Metadata Inspection</b><br/>Are Patient / Examination<br/>IDs provided in dataset?"}
+
+    CheckMeta -- "Yes (IDs Available)" --> SplitPatient["<b>Patient-Aware Stratified Split</b><br/>Group slices by patient/exam ID to strictly<br/>prevent data leakage across splits"]
+
+    CheckMeta -- "No (IDs Unavailable)" --> SplitImage["<b>Stratified Image-Level Split</b><br/>Provisional 70 / 15 / 15 ratio<br/>(4,200 Train | 900 Val | 900 Held-Out Test)<br/><i>*Limitation recorded in run documentation</i>"]
+
+    SplitPatient --> PreprocPipeline
+    SplitImage --> PreprocPipeline
+
+    subgraph PreprocPipeline ["<b>3. Image Preprocessing & Preparation Pipeline</b>"]
+        direction TB
+        P_Decode["<b>PNG Decoder</b><br/>Load 8-bit / 16-bit PNG raster arrays"]
+        P_Channel["<b>Channel Handling</b><br/>Standardize Grayscale to 3-Channel RGB"]
+        P_Resize["<b>Spatial Standardization</b><br/>Resize images to 300 × 300 px (EfficientNet-B3 input)"]
+        P_Norm["<b>Normalization</b><br/>Standardize pixel intensity with backbone statistics"]
+        P_Aug["<b>Training-Only Augmentation</b><br/>Random horizontal flip, affine rotation (±15°),<br/>slight brightness/contrast jitter<br/><i>(Strictly isolated from Validation & Test sets)</i>"]
+
+        P_Decode --> P_Channel --> P_Resize --> P_Norm --> P_Aug
+    end
+
+    PreprocPipeline --> InitModel["<b>4. Model Architecture Assembly</b><br/>Load Pretrained EfficientNet-B3 Backbone (ImageNet weights)<br/>+ Attach CBAM (Channel & Spatial Attention Modules)<br/>+ 6-Class Dense Head with Softmax Activation"]
+
+    subgraph TrainingLoop ["<b>5. Model Training & Validation Cycle</b>"]
+        direction TB
+        T_Batch["<b>Generate Mini-Batches</b><br/>Augmented Train data loaded via DataLoader"]
+        T_Forward["<b>Forward Pass & Loss Calculation</b><br/>Compute Multi-Class Cross-Entropy Loss"]
+        T_Backprop["<b>Backpropagation & Weight Update</b><br/>Adam / AdamW Optimizer with weight decay"]
+        T_ValMonitor["<b>Validation Evaluation</b><br/>Evaluate model epoch-wise on unaugmented Val Set<br/>(Track Validation Loss & Macro F1-Score)"]
+        T_Save["<b>Checkpoint Best Model</b><br/>Save model weights and training state"]
+
+        T_Batch --> T_Forward --> T_Backprop --> T_ValMonitor --> T_Save
+    end
+
+    InitModel --> TrainingLoop
+
+    TrainingLoop --> CheckStop{"<b>Stopping Criterion</b><br/>Validation loss plateaued<br/>or max epochs reached?"}
+
+    CheckStop -- "No (Improving)" --> TrainingLoop
+    CheckStop -- "Yes (Converged)" --> SelectBest["<b>6. Select Optimal Checkpoint</b><br/>Restore model weights from best validation epoch"]
+
+    SelectBest --> TestEval["<b>7. Held-Out Test Set Evaluation</b><br/>Single unbiased inference pass on 900 held-out test images<br/><i>(Unseen during training and hyperparameter selection)</i>"]
+
+    subgraph EvalOutput ["<b>8. Comprehensive Evaluation & Explainability</b>"]
+        direction TB
+        Metrics["<b>Compute Quantitative Metrics</b><br/>Overall Accuracy, Per-Class Precision / Recall / F1-Score,<br/>Confusion Matrix, and One-vs-Rest ROC-AUC"]
+        GradCAM["<b>Generate Grad-CAM Visualizations</b><br/>Compute feature map gradients for predicted classes<br/><i>*Exploratory localization aid; non-diagnostic</i>"]
+        Reports["<b>Export Academic Project Artifacts</b><br/>Export metrics summary, confusion matrix plot, config JSON,<br/>Grad-CAM sample overlays, and best model weights"]
+
+        Metrics --> Reports
+        GradCAM --> Reports
+    end
+
+    TestEval --> EvalOutput
+    Reports --> EndNode([<b>END: Pipeline Completed</b>])
+
+    classDef header fill:#FFFFFF,stroke:#334155,stroke-width:1.5px,color:#0F172A;
+    classDef dataset fill:#DCEBFA,stroke:#2563A6,stroke-width:2px,color:#0F172A;
+    classDef preproc fill:#DFF3E2,stroke:#2F855A,stroke-width:2px,color:#0F172A;
+    classDef model fill:#FCE0DE,stroke:#C53030,stroke-width:2px,color:#0F172A;
+    classDef decision fill:#FFF0C2,stroke:#B7791F,stroke-width:2px,color:#0F172A;
+    classDef eval fill:#EDE2FA,stroke:#6B46C1,stroke-width:2px,color:#0F172A;
+    classDef errNode fill:#FEE2E2,stroke:#DC2626,stroke-width:2px,color:#991B1B;
+    classDef terminal fill:#E2E8F0,stroke:#475569,stroke-width:2px,color:#0F172A;
+
+    class Header,Title header;
+    class Start,EndNode,HaltVal terminal;
+    class LoadData dataset;
+    class ValData,PreprocPipeline,P_Decode,P_Channel,P_Resize,P_Norm,P_Aug preproc;
+    class CheckValid,CheckMeta,CheckStop decision;
+    class HandleErr errNode;
+    class SplitPatient,SplitImage preproc;
+    class InitModel,TrainingLoop,T_Batch,T_Forward,T_Backprop,T_ValMonitor,T_Save,SelectBest model;
+    class TestEval,EvalOutput,Metrics,GradCAM,Reports eval;`
+      },
+
+      'logical-diagram': {
+        title: 'Logical Architecture & Modular Decomposition',
+        desc: 'Illustrates the separation of system responsibilities across Dataset Management, Image Preprocessing, EfficientNet-B3 + CBAM Architecture, Optimization/Backprop, Evaluation & Explainability, and Persistent Artifacts.',
+        png: '../logical-diagram.png',
+        svg: '../render/logical-diagram.svg',
+        html: 'logical-diagram.html',
+        source: `%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#DCEBFA', 'edgeLabelBackground':'#FFFFFF', 'tertiaryColor': '#F8FAFC', 'fontFamily': 'Inter, system-ui, sans-serif'}}}%%
+flowchart TB
+    subgraph TitleBlock ["<b>Logical Module Architecture — TBI-6000 CT Hemorrhage Classification</b>"]
+        direction TB
+        TitleDesc["EfficientNet-B3 Backbone + CBAM Attention | 6 Classes: epidural, intraparenchymal, intraventricular, normal, subarachnoid, subdural | Academic Prototype"]
+    end
+
+    subgraph SectionDataPrep ["<b>Data Ingestion & Input Processing</b>"]
+        direction LR
+
+        subgraph LayerA ["<b>A. Dataset Management Layer</b>"]
+            direction TB
+            A1["<b>Dataset Folder Reader</b><br/>Scans TBI-6000 directories<br/>(6 class folders, 1,000 PNGs/class)"]
+            A2["<b>Label Mapper</b><br/>Maps folder names to integer targets<br/>(0: epidural ... 5: subdural)"]
+            A3["<b>Image/Label Validator</b><br/>Checks file readability, dimensions,<br/>color channels, and corruptions"]
+            A4["<b>Split Manager</b><br/>Patient-grouped (if IDs exist) or<br/>stratified 70/15/15 train/val/test"]
+            A5["<b>DataLoader / Batch Sampler</b><br/>Mini-batch queues & worker threads"]
+
+            A1 --> A2 --> A3 --> A4 --> A5
+        end
+
+        subgraph LayerB ["<b>B. Image Preprocessing Layer</b>"]
+            direction TB
+            B1["<b>PNG Decoder</b><br/>Loads 8/16-bit PNG rasters to arrays"]
+            B2["<b>Channel Standardizer</b><br/>Expands 1-channel grayscale to 3-ch RGB"]
+            B3["<b>Spatial Resizer</b><br/>Bilinear interpolation to 300 × 300 px"]
+            B4["<b>Intensity Normalizer</b><br/>Z-score normalization with backbone stats"]
+            B5["<b>Train-Only Augmentor</b><br/>Flips, rotations, brightness jitter<br/><i>(Bypassed during Val & Test)</i>"]
+
+            B1 --> B2 --> B3 --> B4 --> B5
+        end
+    end
+
+    subgraph LayerC ["<b>C. Deep Learning Model Architecture Layer</b>"]
+        direction LR
+        C1["<b>EfficientNet-B3 Backbone</b><br/>Pretrained convolutional feature extractor<br/>(MBConv residual building blocks)"]
+        C2["<b>CBAM Channel Attention</b><br/>Adaptive channel recalibration<br/>(Shared MLP on AvgPool & MaxPool)"]
+        C3["<b>CBAM Spatial Attention</b><br/>Inter-spatial feature refinement<br/>(7×7 Conv on pooled feature maps)"]
+        C4["<b>Global Average Pooling</b><br/>Aggregates 2D spatial maps to vector"]
+        C5["<b>6-Class Classification Head</b><br/>Dense linear projection + Softmax<br/>(Outputs class probabilities)"]
+
+        C1 --> C2 --> C3 --> C4 --> C5
+    end
+
+    subgraph SectionEngine ["<b>Model Execution, Evaluation & Artifact Persistence</b>"]
+        direction LR
+
+        subgraph LayerD ["<b>D. Training & Optimization Layer</b>"]
+            direction TB
+            D1["<b>Cross-Entropy Loss</b><br/>Calculates single-label multi-class loss"]
+            D2["<b>Backpropagation Engine</b><br/>Autograd calculates weight gradients"]
+            D3["<b>Optimizer (Adam / AdamW)</b><br/>Updates model weights with weight decay"]
+            D4["<b>Validation Monitor</b><br/>Tracks validation loss & Macro F1-score"]
+            D5["<b>Checkpoint Manager</b><br/>Preserves best weights & training states"]
+
+            D1 --> D2 --> D3
+            D4 --> D5
+        end
+
+        subgraph LayerE ["<b>E. Evaluation & Explainability Layer</b>"]
+            direction TB
+            E1["<b>Inference Runner</b><br/>Runs forward passes on held-out test data"]
+            E2["<b>Quantitative Metrics Calculator</b><br/>Accuracy, Precision, Recall, F1, OvR ROC-AUC"]
+            E3["<b>Confusion Matrix Generator</b><br/>Calculates multi-class error distribution"]
+            E4["<b>Grad-CAM Explainer</b><br/>Extracts gradient activation heatmaps<br/><i>(Visual verification aid; non-diagnostic)</i>"]
+
+            E1 --> E2
+            E1 --> E3
+            E1 --> E4
+        end
+
+        subgraph LayerF ["<b>F. Persistent System Artifacts</b>"]
+            direction TB
+            F1[("<b>Model Checkpoints</b><br/>best_model.pth & weights")]
+            F2[("<b>Run Configurations</b><br/>config.json & split indices")]
+            F3[("<b>Evaluation Reports</b><br/>Metrics summary, ROC curves,<br/>confusion matrix, Grad-CAM maps")]
+        end
+    end
+
+    A5 ==>|Raw Image & Target| B1
+    B5 ==>|Preprocessed Tensors| C1
+
+    C5 -.->|Training Logits| D1
+    D3 -.->|Iterative Parameter Updates| C1
+    D5 --->|Saves Optimal Weights| F1
+    D5 --->|Saves Hyperparameters| F2
+
+    F1 -.->|Loads Best Checkpoint| E1
+    B4 -.->|Unaugmented Test Tensors| E1
+    E2 --->|Exports Quantitative Metrics| F3
+    E3 --->|Exports Error Matrix Plot| F3
+    E4 --->|Exports Grad-CAM Heatmaps| F3
+
+    classDef titleStyle fill:#FFFFFF,stroke:#334155,stroke-width:1.5px,color:#0F172A;
+    classDef dataLayer fill:#DCEBFA,stroke:#2563A6,stroke-width:2px,color:#0F172A;
+    classDef preprocLayer fill:#DFF3E2,stroke:#2F855A,stroke-width:2px,color:#0F172A;
+    classDef modelLayer fill:#FCE0DE,stroke:#C53030,stroke-width:2px,color:#0F172A;
+    classDef trainLayer fill:#FFF0C2,stroke:#B7791F,stroke-width:2px,color:#0F172A;
+    classDef evalLayer fill:#EDE2FA,stroke:#6B46C1,stroke-width:2px,color:#0F172A;
+    classDef storeLayer fill:#E2E8F0,stroke:#475569,stroke-width:2px,color:#0F172A;
+
+    class TitleBlock,TitleDesc titleStyle;
+    class LayerA,A1,A2,A3,A4,A5 dataLayer;
+    class LayerB,B1,B2,B3,B4,B5 preprocLayer;
+    class LayerC,C1,C2,C3,C4,C5 modelLayer;
+    class LayerD,D1,D2,D3,D4,D5 trainLayer;
+    class LayerE,E1,E2,E3,E4 evalLayer;
+    class LayerF,F1,F2,F3 storeLayer;`
+      },
+
+      'behavioural-diagram': {
+        title: 'Behavioural Sequence & Exception Handling',
+        desc: 'Details system interaction during inference, distinguishing the primary success path with Grad-CAM visualization from exception handling for unreadable images, missing checkpoints, and explainability fallbacks.',
+        png: '../behavioural-diagram.png',
+        svg: '../render/behavioural-diagram.svg',
+        html: 'behavioural-diagram.html',
+        source: `sequenceDiagram
+    autonumber
+    actor User as Researcher / Clinician
+    participant UI as Inference UI / CLI (Proposed)
+    participant Val as Input Validator
+    participant Prep as Preprocessing Pipeline
+    participant Model as Trained EfficientNet-B3 + CBAM
+    participant Formatter as Prediction Formatter
+    participant GradCAM as Grad-CAM Explainer (Optional)
+
+    Note over User,GradCAM: Proposed Inference & Decision-Support Interaction Flow (Academic Prototype - Not a Certified Medical Device)
+
+    User->>UI: Select brain CT PNG image and submit (Grad-CAM option enabled)
+    UI->>Val: Submit image bytes and filename for validation
+
+    alt Path A: Valid PNG Image and Full Analysis
+        Val->>Prep: Forward validated image array
+        Prep->>Prep: Standardize grayscale to 3-channel RGB
+        Prep->>Prep: Resize image to 300x300 px
+        Prep->>Prep: Normalize pixel intensity with backbone statistics
+        Prep->>Model: Forward preprocessed tensor [1, 3, 300, 300]
+        Model->>Model: Extract features via EfficientNet-B3 backbone
+        Model->>Model: Refine features with CBAM Channel and Spatial Attention
+        Model->>Model: Project to 6-class linear logits
+        Model->>Formatter: Return raw logits vector (length 6)
+        Formatter->>Formatter: Compute Softmax probabilities for 6 classes
+        Formatter->>Formatter: Identify top predicted class and confidence score
+
+        opt Grad-CAM Visualization Requested
+            Formatter->>GradCAM: Request feature map gradients for top class
+            GradCAM->>GradCAM: Compute class activation heatmap overlay
+            GradCAM-->>Formatter: Return Grad-CAM heatmap visualization
+        end
+
+        Formatter-->>UI: Return JSON results (predicted class, 6 probabilities, heatmap)
+        UI-->>User: Render prediction card, probability bar chart, and Grad-CAM heatmap
+        Note over User,UI: Disclaimer: Academic research prototype. Clinical diagnosis requires certified radiologist review.
+
+    else Path B: Corrupted or Non-PNG Image File
+        Val-->>UI: 400 Validation Error (Unreadable file / Invalid dimensions / Non-PNG)
+        UI-->>User: Display error message ("Please provide a valid, readable PNG brain CT image")
+        Note over Val,UI: Pipeline halts immediately. No model inference is executed.
+
+    else Path C: Missing Model Checkpoint
+        Val->>Prep: Forward validated image array
+        Prep->>Model: Request model status and device allocation
+        Model-->>Prep: Error: Model checkpoint weights missing or corrupted
+        Prep-->>UI: 500 Model Unavailable Error (Checkpoint not found)
+        UI-->>User: Alert: "Model checkpoint not loaded. Check model directory."
+
+    else Path D: Grad-CAM Visualization Failure (Soft Fallback)
+        Formatter->>GradCAM: Request activation map for top class
+        GradCAM-->>Formatter: Warning: Visualization failed (out of memory / hook error)
+        Formatter-->>UI: Return predictions with notice ("Grad-CAM heatmap unavailable")
+        UI-->>User: Display predicted class and 6 probabilities without heatmap
+    end`
+      },
+
+      'er-diagram': {
+        title: 'Entity-Relationship (ER) Experiment Tracking Model',
+        desc: 'Proposed relational schema for tracking datasets, image slices, experiment runs, trained weights, evaluation metrics, and inference predictions with strict cardinality and foreign key relationships.',
+        png: '../er-diagram.png',
+        svg: '../render/er-diagram.svg',
+        html: 'er-diagram.html',
+        source: `erDiagram
+    DATASET ||--o{ IMAGE_RECORD : "contains"
+    EXPERIMENT ||--o{ MODEL_ARTIFACT : "produces"
+    MODEL_ARTIFACT ||--o{ EVALUATION_RUN : "evaluated_in"
+    MODEL_ARTIFACT ||--o{ PREDICTION : "generates"
+    IMAGE_RECORD |o--o{ PREDICTION : "predicts_for"
+
+    DATASET {
+        string dataset_id PK "Unique dataset UUID"
+        string name "Dataset title (e.g. TBI-6000)"
+        string version "Cataloged version tag"
+        string source "Origin repository or clinical source"
+        string license_note "Academic / non-commercial usage note"
+        int total_images "Total cataloged images (6000 reported)"
+        datetime registered_at "Registration timestamp"
+    }
+
+    IMAGE_RECORD {
+        string image_id PK "Unique image slice UUID"
+        string dataset_id FK "Reference to parent dataset"
+        string relative_path "Path from dataset root (e.g. subdural/img_0142.png)"
+        string class_label "Class name (one of 6 TBI classes)"
+        string split_assignment "Partition tag: train | validation | test"
+        int width "Horizontal resolution in pixels"
+        int height "Vertical resolution in pixels"
+        string file_checksum "SHA-256 integrity hash"
+        string patient_or_exam_id "Nullable: anonymized ID if present in source"
+        datetime cataloged_at "Record creation timestamp"
+    }
+
+    EXPERIMENT {
+        string experiment_id PK "Unique run experiment UUID"
+        string model_name "Run descriptor (e.g. EffNetB3-CBAM-v1)"
+        string backbone "Backbone model: EfficientNet-B3"
+        string attention_module "Attention mechanism: CBAM (Channel + Spatial)"
+        json hyperparameters "Batch size, learning rate, optimizer params"
+        datetime created_at "Experiment initiation timestamp"
+        string notes "Hypothesis and architectural notes"
+    }
+
+    MODEL_ARTIFACT {
+        string model_id PK "Unique model artifact UUID"
+        string experiment_id FK "Reference to parent experiment"
+        string checkpoint_path "File system path to best_model.pth"
+        string config_path "Path to serialized config.json"
+        int best_epoch "Epoch achieving optimal validation metric"
+        float best_val_loss "Lowest validation loss observed"
+        datetime created_at "Checkpoint save timestamp"
+    }
+
+    EVALUATION_RUN {
+        string evaluation_id PK "Unique evaluation session UUID"
+        string model_id FK "Reference to evaluated model artifact"
+        string split_name "Target partition: test or validation"
+        float accuracy "Overall classification accuracy"
+        float macro_f1 "Unweighted mean F1-score across 6 classes"
+        float weighted_f1 "Class-weighted F1-score"
+        string metrics_file_path "Path to per-class CSV / confusion matrix"
+        datetime evaluated_at "Evaluation run timestamp"
+    }
+
+    PREDICTION {
+        string prediction_id PK "Unique inference event UUID"
+        string model_id FK "Reference to model artifact used"
+        string image_id FK "Nullable: link to known dataset image or null"
+        string predicted_class "Predicted label (e.g. intraparenchymal)"
+        json class_scores_json "Probability array for all 6 classes"
+        string gradcam_output_path "Nullable: path to generated overlay heatmap"
+        datetime predicted_at "Inference timestamp"
+    }`
+      },
+
+      'data-flow-diagram': {
+        title: 'Level-1 Data Flow Diagram (DFD)',
+        desc: 'Formal Level-1 DFD mapping data exchanges between External Entities (E1, E2), Numbered Processes (P1 to P6), and Data Stores (D1 to D4), isolating offline training from online inference.',
+        png: '../data-flow-diagram.png',
+        svg: '../render/data-flow-diagram.svg',
+        html: 'data-flow-diagram.html',
+        source: `%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#DCEBFA', 'edgeLabelBackground':'#FFFFFF', 'tertiaryColor': '#F8FAFC', 'fontFamily': 'Inter, system-ui, sans-serif'}}}%%
+flowchart TB
+    subgraph TitleBlock ["<b>Level-1 Data Flow Diagram (DFD) — TBI-6000 CT Hemorrhage Detection</b>"]
+        direction TB
+        TitleDesc["EfficientNet-B3 + CBAM Architecture | Strict Separation of Offline Development & Online Decision Support | Academic Prototype"]
+    end
+
+    subgraph SectionData ["<b>Data Ingestion, Manifest Registration & Splitting</b>"]
+        direction LR
+
+        E1["<b>[E1] TBI-6000 Dataset Source</b><br/>6 Class Directories (1,000 PNGs/Class Reported):<br/><i>epidural, intraparenchymal, intraventricular,<br/>normal, subarachnoid, subdural</i>"]
+
+        subgraph IngestionProcesses ["<b>Ingestion & Partition Processes</b>"]
+            direction TB
+            P1["<b>[P1] 1.0 Validate & Register Dataset</b><br/>Verify PNG readability, resolution & counts"]
+            P2["<b>[P2] 2.0 Split Data & Partitions</b><br/>Group by patient ID if present; else 70/15/15"]
+        end
+
+        subgraph DataStoresTop ["<b>Dataset Stores</b>"]
+            direction TB
+            D1[("<b>(D1) Dataset Image Storage</b><br/>Validated 6-class PNG files on disk")]
+            D2[("<b>(D2) Dataset Manifest & Splits Store</b><br/>Image paths, class labels, split partitions,<br/>and anonymized patient IDs if present")]
+        end
+
+        E1 ==>|"Raw PNG images & folder labels"| P1
+        P1 -->|"Validated image paths"| D1
+        P1 -->|"Image metadata & inferred labels"| D2
+        D2 -->|"Image records & candidate metadata"| P2
+        P2 -->|"Assigned split partitions (Train / Val / Test)"| D2
+    end
+
+    subgraph SectionModel ["<b>Offline Model Training, Validation & Evaluation</b>"]
+        direction LR
+
+        subgraph ModelProcesses ["<b>Model Training & Evaluation Processes</b>"]
+            direction TB
+            P3["<b>[P3] 3.0 Preprocess Image Batches</b><br/>Grayscale to 3-ch, resize 300x300, normalize, augment train"]
+            P4["<b>[P4] 4.0 Train EffNet-B3 + CBAM</b><br/>Forward pass, cross-entropy loss, backprop & checkpointing"]
+            P5["<b>[P5] 5.0 Evaluate Selected Model</b><br/>Evaluate on 900 held-out test images & generate Grad-CAM"]
+
+            P3 -->|"Augmented train tensors & validation tensors"| P4
+        end
+
+        subgraph ModelStores ["<b>Artifact Stores</b>"]
+            direction TB
+            D3[("<b>(D3) Model Checkpoints & Config Store</b><br/>Trained weights (best_model.pth)<br/>and preprocessing hyperparameters (config.json)")]
+            D4[("<b>(D4) Evaluation & Artifact Store</b><br/>Test metrics CSV, confusion matrices,<br/>ROC curves, and Grad-CAM sample heatmaps")]
+        end
+
+        P4 -->|"Optimal model weights & training config"| D3
+        D3 -->|"Trained model checkpoint (best_model.pth)"| P5
+        P5 -->|"Accuracy, F1 scores, confusion matrix & heatmaps"| D4
+    end
+
+    subgraph SectionInference ["<b>Online / Interactive Inference Workflow (Proposed Decision Support)</b>"]
+        direction LR
+
+        E2["<b>[E2] Researcher / Clinician User</b><br/>Interactive Web UI / CLI Client<br/>(Submits CT Slices & Reviews Diagnostics)"]
+
+        P6["<b>[P6] 6.0 Execute Inference & Grad-CAM</b><br/>Input validation, forward pass, Softmax probabilities,<br/>and optional activation heatmap generation"]
+
+        E2 ==>|"Target brain CT PNG & explainability request"| P6
+        P6 ==>|"Predicted class, 6-class confidence & Grad-CAM heatmap"| E2
+    end
+
+    D1 -.->|"Raw PNG image files"| P3
+    D2 -.->|"Partition assignments & class labels"| P3
+
+    D1 -.->|"Held-out test images (900 PNGs)"| P5
+    D2 -.->|"Test set ground-truth labels"| P5
+
+    D3 -->|"Trained weights & normalization parameters"| P6
+    P6 -.->|"Inference query log & generated heatmap"| D4
+
+    classDef titleStyle fill:#FFFFFF,stroke:#334155,stroke-width:1.5px,color:#0F172A;
+    classDef entityStyle fill:#F1F5F9,stroke:#64748B,stroke-width:2px,color:#0F172A;
+    classDef processStyle fill:#DFF3E2,stroke:#2F855A,stroke-width:2px,color:#0F172A;
+    classDef trainProcess fill:#FCE0DE,stroke:#C53030,stroke-width:2px,color:#0F172A;
+    classDef evalProcess fill:#EDE2FA,stroke:#6B46C1,stroke-width:2px,color:#0F172A;
+    classDef inferProcess fill:#FFF0C2,stroke:#B7791F,stroke-width:2px,color:#0F172A;
+    classDef storeStyle fill:#E2E8F0,stroke:#475569,stroke-width:2px,color:#0F172A;
+
+    class TitleBlock,TitleDesc titleStyle;
+    class E1,E2 entityStyle;
+    class P1,P2,P3 processStyle;
+    class P4 trainProcess;
+    class P5 evalProcess;
+    class P6 inferProcess;
+    class D1,D2,D3,D4 storeStyle;`
+      }
+    };
+
+    // MERMAID INITIALIZATION
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'loose',
+      fontFamily: 'Inter, system-ui, sans-serif',
+      theme: 'base',
+      themeVariables: {
+        fontFamily: 'Inter, system-ui, sans-serif',
+        primaryColor: '#DCEBFA',
+        primaryTextColor: '#0F172A',
+        primaryBorderColor: '#2563A6',
+        lineColor: '#334155',
+        secondaryColor: '#DFF3E2',
+        tertiaryColor: '#F8FAFC'
+      }
+    });
+
+    // STATE
+    let currentDiagramId = 'flowchart';
+    let scale = 1.0;
+    let panX = 40;
+    let panY = 40;
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+
+    const viewport = document.getElementById('viewport');
+    const stage = document.getElementById('diagram-stage');
+    const renderArea = document.getElementById('mermaid-render-area');
+    const zoomText = document.getElementById('zoom-text');
+
+    function updateTransform() {
+      stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      zoomText.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    async function loadDiagram(diagramId) {
+      currentDiagramId = diagramId;
+      const data = DIAGRAM_DATA[diagramId];
+
+      // Update UI texts
+      document.getElementById('sidebar-diagram-title').textContent = data.title;
+      document.getElementById('sidebar-diagram-desc').textContent = data.desc;
+      document.getElementById('header-png-link').href = data.png;
+      document.getElementById('btn-direct-png').href = data.png;
+      document.getElementById('btn-direct-html').href = data.html;
+
+      // Update Active Tab
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.id === diagramId);
+      });
+
+      // Render Mermaid
+      renderArea.innerHTML = '<div style="padding: 40px; color: #475569;">Rendering diagram...</div>';
+      try {
+        const renderResult = await mermaid.render('active-svg-id', data.source);
+        renderArea.innerHTML = renderResult.svg;
+
+        // Auto-fit to viewport
+        requestAnimationFrame(() => {
+          fitToScreen();
+        });
+      } catch (err) {
+        renderArea.innerHTML = `<div style="padding: 20px; color: #DC2626; font-family: monospace;">Render Error: ${err.message}</div>`;
+      }
+    }
+
+    function fitToScreen() {
+      const svg = renderArea.querySelector('svg');
+      if (!svg) return;
+
+      const vpW = viewport.clientWidth - 80;
+      const vpH = viewport.clientHeight - 80;
+      const svgRect = svg.getBoundingClientRect();
+      const rawW = svg.viewBox ? svg.viewBox.baseVal.width : svgRect.width;
+      const rawH = svg.viewBox ? svg.viewBox.baseVal.height : svgRect.height;
+
+      const scaleX = vpW / rawW;
+      const scaleY = vpH / rawH;
+      scale = Math.min(scaleX, scaleY, 1.2); // Cap initial scale to 120%
+      scale = Math.max(scale, 0.2); // Min scale 20%
+
+      // Center stage
+      panX = Math.max(20, (viewport.clientWidth - (rawW * scale)) / 2);
+      panY = Math.max(20, (viewport.clientHeight - (rawH * scale)) / 2);
+      updateTransform();
+    }
+
+    // PAN & DRAG INTERACTION
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.toolbar')) return;
+      isDragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+      viewport.classList.add('grabbing');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      updateTransform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      viewport.classList.remove('grabbing');
+    });
+
+    // WHEEL ZOOM
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
+      const newScale = Math.min(Math.max(scale * zoomFactor, 0.15), 4.0);
+
+      // Zoom towards mouse pointer
+      const rect = viewport.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      panX = mouseX - (mouseX - panX) * (newScale / scale);
+      panY = mouseY - (mouseY - panY) * (newScale / scale);
+      scale = newScale;
+      updateTransform();
+    }, { passive: false });
+
+    // TOOLBAR CONTROLS
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      scale = Math.min(scale * 1.25, 4.0);
+      updateTransform();
+    });
+
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      scale = Math.max(scale * 0.8, 0.15);
+      updateTransform();
+    });
+
+    document.getElementById('btn-zoom-reset').addEventListener('click', () => {
+      scale = 1.0;
+      panX = 40;
+      panY = 40;
+      updateTransform();
+    });
+
+    document.getElementById('btn-fit').addEventListener('click', fitToScreen);
+
+    // FULLSCREEN
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        viewport.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    // DOWNLOAD SVG
+    document.getElementById('btn-download-svg').addEventListener('click', () => {
+      const svg = renderArea.querySelector('svg');
+      if (!svg) return;
+      const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${currentDiagramId}.svg`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // DOWNLOAD PNG LINK
+    document.getElementById('btn-download-png').addEventListener('click', () => {
+      const data = DIAGRAM_DATA[currentDiagramId];
+      const a = document.createElement('a');
+      a.href = data.png;
+      a.download = `${currentDiagramId}.png`;
+      a.click();
+    });
+
+    // SOURCE CODE MODAL
+    const modal = document.getElementById('code-modal');
+    document.getElementById('btn-view-code').addEventListener('click', () => {
+      document.getElementById('modal-code-body').textContent = DIAGRAM_DATA[currentDiagramId].source;
+      modal.style.display = 'flex';
+    });
+
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.style.display = 'none';
+    });
+
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      const code = DIAGRAM_DATA[currentDiagramId].source;
+      navigator.clipboard.writeText(code).then(() => {
+        const btn = document.getElementById('btn-copy-code');
+        btn.textContent = '✓ Copied to Clipboard!';
+        setTimeout(() => { btn.textContent = '📋 Copy Code'; }, 2000);
+      });
+    });
+
+    // TAB CLICKS
+    document.getElementById('tab-nav').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      loadDiagram(btn.dataset.id);
+    });
+
+    // INITIAL LOAD
+    loadDiagram('flowchart');
+  </script>
+</body>
+</html>

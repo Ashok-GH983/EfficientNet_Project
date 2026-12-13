@@ -1,0 +1,30 @@
+# Core Deep Learning and Scientific Computing
+torch>=2.0.0
+torchvision>=0.15.0
+numpy>=1.22.0
+scipy>=1.9.0
+pillow>=9.5.0
+pandas>=1.5.0
+scikit-learn>=1.2.0
+
+# Visualization and Reporting
+matplotlib>=3.6.0
+seaborn>=0.12.0
+
+# Configuration and Utilities
+pyyaml>=6.0
+tqdm>=4.65.0
+
+# Testing and Code Quality
+pytest>=7.0.0
+
+# Backend API, Database & Environment
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+pydantic>=2.0.0
+sqlalchemy>=2.0.0
+psycopg[binary]>=3.1.0
+psycopg2-binary>=2.9.9
+python-dotenv>=1.0.0
+python-multipart>=0.0.9
+cloudinary>=1.40.0

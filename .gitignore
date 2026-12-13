@@ -1,0 +1,68 @@
+# Secrets & Environment Variables (NEVER commit)
+.env
+.env.*
+!.env.example
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Datasets (large files must not be tracked in git)
+data/raw/
+data/processed/
+TBI-6000 data/
+*.zip
+*.tar.gz
+
+# Local databases & runtime upload/gradcam artifacts
+*.db
+*.sqlite
+*.sqlite3
+artifacts/uploads/
+artifacts/visualizations/gradcam/
+artifacts/visualizations/temp_ct_slice.png
+artifacts/reports/*.docx
+artifacts/reports/Intracranial_Hemorrhage_Detection_Report.*
+artifacts/reports/figures/
+artifacts/reports/build_docx_report.py
+artifacts/reports/generate_figures.py
+.~lock.*
+
+# Model weights and checkpoints (keep only proposed_best.pth)
+*.pth
+*.pt
+!artifacts/checkpoints/proposed_best.pth
+
+# Frontend & Node build/dependencies (all depths)
+node_modules/
+dist/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# System design build assets & node_modules
+system-design/render/node_modules/
+
+# Logs and outputs
+logs/
+*.log
+
+# OS-generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# IDE and Editor configurations
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace

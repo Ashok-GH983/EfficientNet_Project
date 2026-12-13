@@ -1,0 +1,97 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#DCEBFA', 'edgeLabelBackground':'#FFFFFF', 'tertiaryColor': '#F8FAFC', 'fontFamily': 'Inter, system-ui, sans-serif'}}}%%
+flowchart TD
+    %% Title and Subtitle Header
+    subgraph Header ["Intracranial Hemorrhage Detection and Classification — End-to-End Workflow"]
+        direction TB
+        Title["<b>Architecture: EfficientNet-B3 + CBAM Attention</b><br/>Dataset: TBI-6000 (6 Classes | 1,000 PNGs/Class Reported) | Academic Prototype"]
+    end
+
+    %% Start
+    Start([<b>START: Initiate Pipeline</b>]) --> LoadData["<b>1. Load TBI-6000 Dataset</b><br/>Enumerate 6 class directories:<br/><i>epidural, intraparenchymal, intraventricular,<br/>normal, subarachnoid, subdural</i>"]
+
+    %% Data Ingestion & Validation
+    LoadData --> ValData["<b>2. Validate Input Images</b><br/>Verify PNG readability, resolution (H×W),<br/>color channels, duplicates, and class balance"]
+
+    ValData --> CheckValid{"<b>Validation Check</b><br/>Are all 6 classes valid<br/>and images readable?"}
+
+    CheckValid -- "No (Corrupted / Missing)" --> HandleErr["<b>Log Validation Errors</b><br/>Flag unreadable PNGs, inspect folder structure,<br/>and alert dataset curator"]
+    HandleErr --> HaltVal([<b>Halt / Re-inspect Dataset</b>])
+
+    CheckValid -- "Yes (Pass)" --> CheckMeta{"<b>Metadata Inspection</b><br/>Are Patient / Examination<br/>IDs provided in dataset?"}
+
+    %% Partitioning & Leakage Prevention
+    CheckMeta -- "Yes (IDs Available)" --> SplitPatient["<b>Patient-Aware Stratified Split</b><br/>Group slices by patient/exam ID to strictly<br/>prevent data leakage across splits"]
+
+    CheckMeta -- "No (IDs Unavailable)" --> SplitImage["<b>Stratified Image-Level Split</b><br/>Provisional 70 / 15 / 15 ratio<br/>(4,200 Train | 900 Val | 900 Held-Out Test)<br/><i>*Limitation recorded in run documentation</i>"]
+
+    SplitPatient --> PreprocPipeline
+    SplitImage --> PreprocPipeline
+
+    %% Preprocessing Subgraph
+    subgraph PreprocPipeline ["<b>3. Image Preprocessing & Preparation Pipeline</b>"]
+        direction TB
+        P_Decode["<b>PNG Decoder</b><br/>Load 8-bit / 16-bit PNG raster arrays"]
+        P_Channel["<b>Channel Handling</b><br/>Standardize Grayscale to 3-Channel RGB"]
+        P_Resize["<b>Spatial Standardization</b><br/>Resize images to 300 × 300 px (EfficientNet-B3 input)"]
+        P_Norm["<b>Normalization</b><br/>Standardize pixel intensity with backbone statistics"]
+        P_Aug["<b>Training-Only Augmentation</b><br/>Random horizontal flip, affine rotation (±15°),<br/>slight brightness/contrast jitter<br/><i>(Strictly isolated from Validation & Test sets)</i>"]
+
+        P_Decode --> P_Channel --> P_Resize --> P_Norm --> P_Aug
+    end
+
+    PreprocPipeline --> InitModel["<b>4. Model Architecture Assembly</b><br/>Load Pretrained EfficientNet-B3 Backbone (ImageNet weights)<br/>+ Attach CBAM (Channel & Spatial Attention Modules)<br/>+ 6-Class Dense Head with Softmax Activation"]
+
+    %% Training Subgraph
+    subgraph TrainingLoop ["<b>5. Model Training & Validation Cycle</b>"]
+        direction TB
+        T_Batch["<b>Generate Mini-Batches</b><br/>Augmented Train data loaded via DataLoader"]
+        T_Forward["<b>Forward Pass & Loss Calculation</b><br/>Compute Multi-Class Cross-Entropy Loss"]
+        T_Backprop["<b>Backpropagation & Weight Update</b><br/>Adam / AdamW Optimizer with weight decay"]
+        T_ValMonitor["<b>Validation Evaluation</b><br/>Evaluate model epoch-wise on unaugmented Val Set<br/>(Track Validation Loss & Macro F1-Score)"]
+        T_Save["<b>Checkpoint Best Model</b><br/>Save model weights and training state"]
+
+        T_Batch --> T_Forward --> T_Backprop --> T_ValMonitor --> T_Save
+    end
+
+    InitModel --> TrainingLoop
+
+    TrainingLoop --> CheckStop{"<b>Stopping Criterion</b><br/>Validation loss plateaued<br/>or max epochs reached?"}
+
+    CheckStop -- "No (Improving)" --> TrainingLoop
+    CheckStop -- "Yes (Converged)" --> SelectBest["<b>6. Select Optimal Checkpoint</b><br/>Restore model weights from best validation epoch"]
+
+    %% Final Independent Evaluation
+    SelectBest --> TestEval["<b>7. Held-Out Test Set Evaluation</b><br/>Single unbiased inference pass on 900 held-out test images<br/><i>(Unseen during training and hyperparameter selection)</i>"]
+
+    subgraph EvalOutput ["<b>8. Comprehensive Evaluation & Explainability</b>"]
+        direction TB
+        Metrics["<b>Compute Quantitative Metrics</b><br/>Overall Accuracy, Per-Class Precision / Recall / F1-Score,<br/>Confusion Matrix, and One-vs-Rest ROC-AUC"]
+        GradCAM["<b>Generate Grad-CAM Visualizations</b><br/>Compute feature map gradients for predicted classes<br/><i>*Exploratory localization aid; non-diagnostic</i>"]
+        Reports["<b>Export Academic Project Artifacts</b><br/>Export metrics summary, confusion matrix plot, config JSON,<br/>Grad-CAM sample overlays, and best model weights"]
+
+        Metrics --> Reports
+        GradCAM --> Reports
+    end
+
+    TestEval --> EvalOutput
+    Reports --> EndNode([<b>END: Pipeline Completed</b>])
+
+    %% Styling Classes
+    classDef header fill:#FFFFFF,stroke:#334155,stroke-width:1.5px,color:#0F172A;
+    classDef dataset fill:#DCEBFA,stroke:#2563A6,stroke-width:2px,color:#0F172A;
+    classDef preproc fill:#DFF3E2,stroke:#2F855A,stroke-width:2px,color:#0F172A;
+    classDef model fill:#FCE0DE,stroke:#C53030,stroke-width:2px,color:#0F172A;
+    classDef decision fill:#FFF0C2,stroke:#B7791F,stroke-width:2px,color:#0F172A;
+    classDef eval fill:#EDE2FA,stroke:#6B46C1,stroke-width:2px,color:#0F172A;
+    classDef errNode fill:#FEE2E2,stroke:#DC2626,stroke-width:2px,color:#991B1B;
+    classDef terminal fill:#E2E8F0,stroke:#475569,stroke-width:2px,color:#0F172A;
+
+    class Header,Title header;
+    class Start,EndNode,HaltVal terminal;
+    class LoadData dataset;
+    class ValData,PreprocPipeline,P_Decode,P_Channel,P_Resize,P_Norm,P_Aug preproc;
+    class CheckValid,CheckMeta,CheckStop decision;
+    class HandleErr errNode;
+    class SplitPatient,SplitImage preproc;
+    class InitModel,TrainingLoop,T_Batch,T_Forward,T_Backprop,T_ValMonitor,T_Save,SelectBest model;
+    class TestEval,EvalOutput,Metrics,GradCAM,Reports eval;

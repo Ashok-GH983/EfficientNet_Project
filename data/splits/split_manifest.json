@@ -1,0 +1,56 @@
+{
+  "random_seed": 42,
+  "classes": [
+    "epidural",
+    "intraparenchymal",
+    "intraventricular",
+    "normal",
+    "subarachnoid",
+    "subdural"
+  ],
+  "class_to_idx": {
+    "epidural": 0,
+    "intraparenchymal": 1,
+    "intraventricular": 2,
+    "normal": 3,
+    "subarachnoid": 4,
+    "subdural": 5
+  },
+  "split_counts": {
+    "train": 4200,
+    "val": 900,
+    "test": 900,
+    "total": 6000
+  },
+  "per_class_breakdown": {
+    "train": {
+      "epidural": 700,
+      "intraparenchymal": 700,
+      "intraventricular": 700,
+      "normal": 700,
+      "subarachnoid": 700,
+      "subdural": 700
+    },
+    "val": {
+      "epidural": 150,
+      "intraparenchymal": 150,
+      "intraventricular": 150,
+      "normal": 150,
+      "subarachnoid": 150,
+      "subdural": 150
+    },
+    "test": {
+      "epidural": 150,
+      "intraparenchymal": 150,
+      "intraventricular": 150,
+      "normal": 150,
+      "subarachnoid": 150,
+      "subdural": 150
+    }
+  },
+  "files": {
+    "train_csv": "data\\splits\\train.csv",
+    "val_csv": "data\\splits\\val.csv",
+    "test_csv": "data\\splits\\test.csv"
+  }
+}

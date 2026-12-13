@@ -1,0 +1,74 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#DCEBFA', 'edgeLabelBackground':'#FFFFFF', 'fontFamily': 'Inter, system-ui, sans-serif'}}}%%
+erDiagram
+    %% Proposed ER Model — Optional Experiment Tracking Infrastructure
+    %% Note: Supporting data model for metadata and run reproducibility. Core ML pipeline operates file-based.
+
+    DATASET ||--o{ IMAGE_RECORD : "contains"
+    EXPERIMENT ||--o{ MODEL_ARTIFACT : "produces"
+    MODEL_ARTIFACT ||--o{ EVALUATION_RUN : "evaluated_in"
+    MODEL_ARTIFACT ||--o{ PREDICTION : "generates"
+    IMAGE_RECORD |o--o{ PREDICTION : "predicts_for"
+
+    DATASET {
+        string dataset_id PK "Unique dataset UUID"
+        string name "Dataset title (e.g. TBI-6000)"
+        string version "Cataloged version tag"
+        string source "Origin repository or clinical source"
+        string license_note "Academic / non-commercial usage note"
+        int total_images "Total cataloged images (6000 reported)"
+        datetime registered_at "Registration timestamp"
+    }
+
+    IMAGE_RECORD {
+        string image_id PK "Unique image slice UUID"
+        string dataset_id FK "Reference to parent dataset"
+        string relative_path "Path from dataset root (e.g. subdural/img_0142.png)"
+        string class_label "Class name (one of 6 TBI classes)"
+        string split_assignment "Partition tag: train | validation | test"
+        int width "Horizontal resolution in pixels"
+        int height "Vertical resolution in pixels"
+        string file_checksum "SHA-256 integrity hash"
+        string patient_or_exam_id "Nullable: anonymized ID if present in source"
+        datetime cataloged_at "Record creation timestamp"
+    }
+
+    EXPERIMENT {
+        string experiment_id PK "Unique run experiment UUID"
+        string model_name "Run descriptor (e.g. EffNetB3-CBAM-v1)"
+        string backbone "Backbone model: EfficientNet-B3"
+        string attention_module "Attention mechanism: CBAM (Channel + Spatial)"
+        json hyperparameters "Batch size, learning rate, optimizer params"
+        datetime created_at "Experiment initiation timestamp"
+        string notes "Hypothesis and architectural notes"
+    }
+
+    MODEL_ARTIFACT {
+        string model_id PK "Unique model artifact UUID"
+        string experiment_id FK "Reference to parent experiment"
+        string checkpoint_path "File system path to best_model.pth"
+        string config_path "Path to serialized config.json"
+        int best_epoch "Epoch achieving optimal validation metric"
+        float best_val_loss "Lowest validation loss observed"
+        datetime created_at "Checkpoint save timestamp"
+    }
+
+    EVALUATION_RUN {
+        string evaluation_id PK "Unique evaluation session UUID"
+        string model_id FK "Reference to evaluated model artifact"
+        string split_name "Target partition: test or validation"
+        float accuracy "Overall classification accuracy"
+        float macro_f1 "Unweighted mean F1-score across 6 classes"
+        float weighted_f1 "Class-weighted F1-score"
+        string metrics_file_path "Path to per-class CSV / confusion matrix"
+        datetime evaluated_at "Evaluation run timestamp"
+    }
+
+    PREDICTION {
+        string prediction_id PK "Unique inference event UUID"
+        string model_id FK "Reference to model artifact used"
+        string image_id FK "Nullable: link to known dataset image or null"
+        string predicted_class "Predicted label (e.g. intraparenchymal)"
+        json class_scores_json "Probability array for all 6 classes"
+        string gradcam_output_path "Nullable: path to generated overlay heatmap"
+        datetime predicted_at "Inference timestamp"
+    }

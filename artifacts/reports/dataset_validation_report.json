@@ -1,0 +1,124 @@
+{
+  "dataset_directory": "C:\\Users\\gunta\\Downloads\\Intracranial Hemorrhage Detection\\TBI-6000 data",
+  "total_images_found": 6000,
+  "classes_expected": [
+    "epidural",
+    "intraparenchymal",
+    "intraventricular",
+    "normal",
+    "subarachnoid",
+    "subdural"
+  ],
+  "classes_found": [
+    "epidural",
+    "intraparenchymal",
+    "intraventricular",
+    "normal",
+    "subarachnoid",
+    "subdural"
+  ],
+  "missing_classes": [],
+  "extra_folders": [],
+  "class_distribution": {
+    "epidural": 1000,
+    "intraparenchymal": 1000,
+    "intraventricular": 1000,
+    "normal": 1000,
+    "subarachnoid": 1000,
+    "subdural": 1000
+  },
+  "augmented_images_count": {
+    "epidural": 723
+  },
+  "unique_base_ids_count": {
+    "epidural": 277,
+    "intraparenchymal": 1000,
+    "intraventricular": 1000,
+    "normal": 1000,
+    "subarachnoid": 1000,
+    "subdural": 1000
+  },
+  "dimensions_distribution": {
+    "512x512": 5999,
+    "512x666": 1
+  },
+  "modes_distribution": {
+    "L": 6000
+  },
+  "unreadable_files_count": 0,
+  "unreadable_files": [],
+  "odd_dimensions_count": 1,
+  "odd_dimensions_files": [
+    {
+      "class": "subdural",
+      "filename": "ID_315_subdural_UNIQUE.png",
+      "dimensions": [
+        512,
+        666
+      ]
+    }
+  ],
+  "exact_duplicate_sets_count": 47,
+  "duplicate_groups_sample": [
+    [
+      {
+        "class": "epidural",
+        "filename": "ID_104_epidural_UNIQUE.png",
+        "relative_path": "epidural\\ID_104_epidural_UNIQUE.png"
+      },
+      {
+        "class": "epidural",
+        "filename": "ID_104_epidural_UNIQUE_aug_1888.png",
+        "relative_path": "epidural\\ID_104_epidural_UNIQUE_aug_1888.png"
+      }
+    ],
+    [
+      {
+        "class": "epidural",
+        "filename": "ID_107_epidural_UNIQUE_aug_1947.png",
+        "relative_path": "epidural\\ID_107_epidural_UNIQUE_aug_1947.png"
+      },
+      {
+        "class": "epidural",
+        "filename": "ID_107_epidural_UNIQUE_aug_6935.png",
+        "relative_path": "epidural\\ID_107_epidural_UNIQUE_aug_6935.png"
+      }
+    ],
+    [
+      {
+        "class": "epidural",
+        "filename": "ID_122_epidural_UNIQUE.png",
+        "relative_path": "epidural\\ID_122_epidural_UNIQUE.png"
+      },
+      {
+        "class": "epidural",
+        "filename": "ID_122_epidural_UNIQUE_aug_5559.png",
+        "relative_path": "epidural\\ID_122_epidural_UNIQUE_aug_5559.png"
+      }
+    ],
+    [
+      {
+        "class": "epidural",
+        "filename": "ID_122_epidural_UNIQUE_aug_1489.png",
+        "relative_path": "epidural\\ID_122_epidural_UNIQUE_aug_1489.png"
+      },
+      {
+        "class": "epidural",
+        "filename": "ID_122_epidural_UNIQUE_aug_1980.png",
+        "relative_path": "epidural\\ID_122_epidural_UNIQUE_aug_1980.png"
+      }
+    ],
+    [
+      {
+        "class": "epidural",
+        "filename": "ID_129_epidural_UNIQUE.png",
+        "relative_path": "epidural\\ID_129_epidural_UNIQUE.png"
+      },
+      {
+        "class": "epidural",
+        "filename": "ID_129_epidural_UNIQUE_aug_2847.png",
+        "relative_path": "epidural\\ID_129_epidural_UNIQUE_aug_2847.png"
+      }
+    ]
+  ]
+}

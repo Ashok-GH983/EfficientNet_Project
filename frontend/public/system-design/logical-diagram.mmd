@@ -1,0 +1,116 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#DCEBFA', 'edgeLabelBackground':'#FFFFFF', 'tertiaryColor': '#F8FAFC', 'fontFamily': 'Inter, system-ui, sans-serif'}}}%%
+flowchart TB
+    %% Title Block
+    subgraph TitleBlock ["<b>Logical Module Architecture — TBI-6000 CT Hemorrhage Classification</b>"]
+        direction TB
+        TitleDesc["EfficientNet-B3 Backbone + CBAM Attention | 6 Classes: epidural, intraparenchymal, intraventricular, normal, subarachnoid, subdural | Academic Prototype"]
+    end
+
+    %% TOP SECTION: DATA & PREPROCESSING
+    subgraph SectionDataPrep ["<b>Data Ingestion & Input Processing</b>"]
+        direction LR
+
+        subgraph LayerA ["<b>A. Dataset Management Layer</b>"]
+            direction TB
+            A1["<b>Dataset Folder Reader</b><br/>Scans TBI-6000 directories<br/>(6 class folders, 1,000 PNGs/class)"]
+            A2["<b>Label Mapper</b><br/>Maps folder names to integer targets<br/>(0: epidural ... 5: subdural)"]
+            A3["<b>Image/Label Validator</b><br/>Checks file readability, dimensions,<br/>color channels, and corruptions"]
+            A4["<b>Split Manager</b><br/>Patient-grouped (if IDs exist) or<br/>stratified 70/15/15 train/val/test"]
+            A5["<b>DataLoader / Batch Sampler</b><br/>Mini-batch queues & worker threads"]
+
+            A1 --> A2 --> A3 --> A4 --> A5
+        end
+
+        subgraph LayerB ["<b>B. Image Preprocessing Layer</b>"]
+            direction TB
+            B1["<b>PNG Decoder</b><br/>Loads 8/16-bit PNG rasters to arrays"]
+            B2["<b>Channel Standardizer</b><br/>Expands 1-channel grayscale to 3-ch RGB"]
+            B3["<b>Spatial Resizer</b><br/>Bilinear interpolation to 300 × 300 px"]
+            B4["<b>Intensity Normalizer</b><br/>Z-score normalization with backbone stats"]
+            B5["<b>Train-Only Augmentor</b><br/>Flips, rotations, brightness jitter<br/><i>(Bypassed during Val & Test)</i>"]
+
+            B1 --> B2 --> B3 --> B4 --> B5
+        end
+    end
+
+    %% MIDDLE SECTION: MODEL ARCHITECTURE
+    subgraph LayerC ["<b>C. Deep Learning Model Architecture Layer</b>"]
+        direction LR
+        C1["<b>EfficientNet-B3 Backbone</b><br/>Pretrained convolutional feature extractor<br/>(MBConv residual building blocks)"]
+        C2["<b>CBAM Channel Attention</b><br/>Adaptive channel recalibration<br/>(Shared MLP on AvgPool & MaxPool)"]
+        C3["<b>CBAM Spatial Attention</b><br/>Inter-spatial feature refinement<br/>(7×7 Conv on pooled feature maps)"]
+        C4["<b>Global Average Pooling</b><br/>Aggregates 2D spatial maps to vector"]
+        C5["<b>6-Class Classification Head</b><br/>Dense linear projection + Softmax<br/>(Outputs class probabilities)"]
+
+        C1 --> C2 --> C3 --> C4 --> C5
+    end
+
+    %% BOTTOM SECTION: TRAINING, EVALUATION & ARTIFACTS
+    subgraph SectionEngine ["<b>Model Execution, Evaluation & Artifact Persistence</b>"]
+        direction LR
+
+        subgraph LayerD ["<b>D. Training & Optimization Layer</b>"]
+            direction TB
+            D1["<b>Cross-Entropy Loss</b><br/>Calculates single-label multi-class loss"]
+            D2["<b>Backpropagation Engine</b><br/>Autograd calculates weight gradients"]
+            D3["<b>Optimizer (Adam / AdamW)</b><br/>Updates model weights with weight decay"]
+            D4["<b>Validation Monitor</b><br/>Tracks validation loss & Macro F1-score"]
+            D5["<b>Checkpoint Manager</b><br/>Preserves best weights & training states"]
+
+            D1 --> D2 --> D3
+            D4 --> D5
+        end
+
+        subgraph LayerE ["<b>E. Evaluation & Explainability Layer</b>"]
+            direction TB
+            E1["<b>Inference Runner</b><br/>Runs forward passes on held-out test data"]
+            E2["<b>Quantitative Metrics Calculator</b><br/>Accuracy, Precision, Recall, F1, OvR ROC-AUC"]
+            E3["<b>Confusion Matrix Generator</b><br/>Calculates multi-class error distribution"]
+            E4["<b>Grad-CAM Explainer</b><br/>Extracts gradient activation heatmaps<br/><i>(Visual verification aid; non-diagnostic)</i>"]
+
+            E1 --> E2
+            E1 --> E3
+            E1 --> E4
+        end
+
+        subgraph LayerF ["<b>F. Persistent System Artifacts</b>"]
+            direction TB
+            F1[("<b>Model Checkpoints</b><br/>best_model.pth & weights")]
+            F2[("<b>Run Configurations</b><br/>config.json & split indices")]
+            F3[("<b>Evaluation Reports</b><br/>Metrics summary, ROC curves,<br/>confusion matrix, Grad-CAM maps")]
+        end
+    end
+
+    %% INTER-LAYER FLOW CONNECTIONS
+    A5 ==>|Raw Image & Target| B1
+    B5 ==>|Preprocessed Tensors| C1
+
+    %% Training Path (Loss & Optimization)
+    C5 -.->|Training Logits| D1
+    D3 -.->|Iterative Parameter Updates| C1
+    D5 --->|Saves Optimal Weights| F1
+    D5 --->|Saves Hyperparameters| F2
+
+    %% Evaluation Path (Test Set & Artifacts)
+    F1 -.->|Loads Best Checkpoint| E1
+    B4 -.->|Unaugmented Test Tensors| E1
+    E2 --->|Exports Quantitative Metrics| F3
+    E3 --->|Exports Error Matrix Plot| F3
+    E4 --->|Exports Grad-CAM Heatmaps| F3
+
+    %% Styling Classes
+    classDef titleStyle fill:#FFFFFF,stroke:#334155,stroke-width:1.5px,color:#0F172A;
+    classDef dataLayer fill:#DCEBFA,stroke:#2563A6,stroke-width:2px,color:#0F172A;
+    classDef preprocLayer fill:#DFF3E2,stroke:#2F855A,stroke-width:2px,color:#0F172A;
+    classDef modelLayer fill:#FCE0DE,stroke:#C53030,stroke-width:2px,color:#0F172A;
+    classDef trainLayer fill:#FFF0C2,stroke:#B7791F,stroke-width:2px,color:#0F172A;
+    classDef evalLayer fill:#EDE2FA,stroke:#6B46C1,stroke-width:2px,color:#0F172A;
+    classDef storeLayer fill:#E2E8F0,stroke:#475569,stroke-width:2px,color:#0F172A;
+
+    class TitleBlock,TitleDesc titleStyle;
+    class LayerA,A1,A2,A3,A4,A5 dataLayer;
+    class LayerB,B1,B2,B3,B4,B5 preprocLayer;
+    class LayerC,C1,C2,C3,C4,C5 modelLayer;
+    class LayerD,D1,D2,D3,D4,D5 trainLayer;
+    class LayerE,E1,E2,E3,E4 evalLayer;
+    class LayerF,F1,F2,F3 storeLayer;

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diagram 5: Level-1 Data Flow Diagram (DFD) — TBI-6000 Hemorrhage Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #0F172A;
+      color: #F8FAFC;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      background: #1E293B;
+      border-bottom: 1px solid #475569;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .back-btn {
+      color: #38BDF8;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      transition: background 0.15s;
+    }
+    .back-btn:hover { background: rgba(56, 189, 248, 0.2); }
+    .viewport {
+      flex: 1;
+      background: #E2E8F0;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+    }
+    .viewport.grabbing { cursor: grabbing; }
+    #diagram-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      background: #FFFFFF;
+      padding: 36px;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+      display: inline-block;
+    }
+    .toolbar {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      gap: 4px;
+      z-index: 100;
+    }
+    .tool-btn {
+      background: transparent;
+      border: none;
+      color: #F8FAFC;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    .tool-btn:hover { background: rgba(255, 255, 255, 0.1); color: #38BDF8; }
+    .divider { width: 1px; background: #475569; margin: 4px 2px; }
+    .zoom-text {
+      color: #38BDF8;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 8px 4px;
+      min-width: 48px;
+      text-align: center;
+    }
+    .desc-bar {
+      background: #1E293B;
+      border-top: 1px solid #334155;
+      padding: 10px 24px;
+      font-size: 12px;
+      color: #94A3B8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 style="font-size: 15px; font-weight: 600;">Diagram 5: Level-1 Data Flow Diagram (DFD)</h1>
+      <p style="font-size: 12px; color: #94A3B8;">TBI-6000 | EfficientNet-B3 + CBAM | Academic Prototype</p>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <a href="../data-flow-diagram.png" target="_blank" class="back-btn" style="color: #4ADE80; background: rgba(74, 222, 128, 0.1); border-color: rgba(74, 222, 128, 0.2);">📥 PNG Export</a>
+      <a href="index.html" class="back-btn">← Back to Master Dashboard</a>
+    </div>
+  </header>
+
+  <div class="viewport" id="viewport">
+    <div id="diagram-stage">
+      <div id="render-target"></div>
+    </div>
+
+    <div class="toolbar">
+      <button class="tool-btn" id="btn-zoom-in">🔍 +</button>
+      <span class="zoom-text" id="zoom-text">100%</span>
+      <button class="tool-btn" id="btn-zoom-out">🔍 −</button>
+      <div class="divider"></div>
+      <button class="tool-btn" id="btn-reset">↺ 100%</button>
+      <button class="tool-btn" id="btn-fit">⛶ Fit Screen</button>
+      <div class="divider"></div>
+      <button class="tool-btn" id="btn-svg">Download SVG</button>
+      <button class="tool-btn" id="btn-fullscreen">Fullscreen</button>
+    </div>
+  </div>
+
+  <div class="desc-bar">
+    <div>Formal Level-1 DFD mapping data transfers across External Entities (E1, E2), Numbered Processes (P1 to P6), and Data Stores (D1 to D4), separating offline training from online inference.</div>
+    <div style="color: #FBBF24; font-size: 11px;">⚠️ Academic decision-support prototype</div>
+  </div>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'loose',
+      fontFamily: 'Inter, system-ui, sans-serif',
+      theme: 'base',
+      themeVariables: {
+        fontFamily: 'Inter, system-ui, sans-serif',
+        primaryColor: '#DCEBFA',
+        primaryTextColor: '#0F172A',
+        primaryBorderColor: '#2563A6',
+        lineColor: '#334155',
+        secondaryColor: '#DFF3E2',
+        tertiaryColor: '#F8FAFC'
+      }
+    });
+
+    const mmd = "%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#DCEBFA', 'edgeLabelBackground':'#FFFFFF', 'tertiaryColor': '#F8FAFC', 'fontFamily': 'Inter, system-ui, sans-serif'}}}%%\nflowchart TB\n    %% Title Header\n    subgraph TitleBlock [\"<b>Level-1 Data Flow Diagram (DFD) — TBI-6000 CT Hemorrhage Detection</b>\"]\n        direction TB\n        TitleDesc[\"EfficientNet-B3 + CBAM Architecture | Strict Separation of Offline Development & Online Decision Support | Academic Prototype\"]\n    end\n\n    %% TOP SECTION: DATA INGESTION & DATA STORES\n    subgraph SectionData [\"<b>Data Ingestion, Manifest Registration & Splitting</b>\"]\n        direction LR\n\n        E1[\"<b>[E1] TBI-6000 Dataset Source</b><br/>6 Class Directories (1,000 PNGs/Class Reported):<br/><i>epidural, intraparenchymal, intraventricular,<br/>normal, subarachnoid, subdural</i>\"]\n\n        subgraph IngestionProcesses [\"<b>Ingestion & Partition Processes</b>\"]\n            direction TB\n            P1[\"<b>[P1] 1.0 Validate & Register Dataset</b><br/>Verify PNG readability, resolution & counts\"]\n            P2[\"<b>[P2] 2.0 Split Data & Partitions</b><br/>Group by patient ID if present; else 70/15/15\"]\n        end\n\n        subgraph DataStoresTop [\"<b>Dataset Stores</b>\"]\n            direction TB\n            D1[(\"<b>(D1) Dataset Image Storage</b><br/>Validated 6-class PNG files on disk\")]\n            D2[(\"<b>(D2) Dataset Manifest & Splits Store</b><br/>Image paths, class labels, split partitions,<br/>and anonymized patient IDs if present\")]\n        end\n\n        E1 ==>|\"Raw PNG images & folder labels\"| P1\n        P1 -->|\"Validated image paths\"| D1\n        P1 -->|\"Image metadata & inferred labels\"| D2\n        D2 -->|\"Image records & candidate metadata\"| P2\n        P2 -->|\"Assigned split partitions (Train / Val / Test)\"| D2\n    end\n\n    %% MIDDLE SECTION: TRAINING, EVALUATION & ARTIFACT STORES\n    subgraph SectionModel [\"<b>Offline Model Training, Validation & Evaluation</b>\"]\n        direction LR\n\n        subgraph ModelProcesses [\"<b>Model Training & Evaluation Processes</b>\"]\n            direction TB\n            P3[\"<b>[P3] 3.0 Preprocess Image Batches</b><br/>Grayscale to 3-ch, resize 300x300, normalize, augment train\"]\n            P4[\"<b>[P4] 4.0 Train EffNet-B3 + CBAM</b><br/>Forward pass, cross-entropy loss, backprop & checkpointing\"]\n            P5[\"<b>[P5] 5.0 Evaluate Selected Model</b><br/>Evaluate on 900 held-out test images & generate Grad-CAM\"]\n\n            P3 -->|\"Augmented train tensors & validation tensors\"| P4\n        end\n\n        subgraph ModelStores [\"<b>Artifact Stores</b>\"]\n            direction TB\n            D3[(\"<b>(D3) Model Checkpoints & Config Store</b><br/>Trained weights (best_model.pth)<br/>and preprocessing hyperparameters (config.json)\")]\n            D4[(\"<b>(D4) Evaluation & Artifact Store</b><br/>Test metrics CSV, confusion matrices,<br/>ROC curves, and Grad-CAM sample heatmaps\")]\n        end\n\n        P4 -->|\"Optimal model weights & training config\"| D3\n        D3 -->|\"Trained model checkpoint (best_model.pth)\"| P5\n        P5 -->|\"Accuracy, F1 scores, confusion matrix & heatmaps\"| D4\n    end\n\n    %% BOTTOM SECTION: ONLINE INFERENCE & DECISION SUPPORT\n    subgraph SectionInference [\"<b>Online / Interactive Inference Workflow (Proposed Decision Support)</b>\"]\n        direction LR\n\n        E2[\"<b>[E2] Researcher / Clinician User</b><br/>Interactive Web UI / CLI Client<br/>(Submits CT Slices & Reviews Diagnostics)\"]\n\n        P6[\"<b>[P6] 6.0 Execute Inference & Grad-CAM</b><br/>Input validation, forward pass, Softmax probabilities,<br/>and optional activation heatmap generation\"]\n\n        E2 ==>|\"Target brain CT PNG & explainability request\"| P6\n        P6 ==>|\"Predicted class, 6-class confidence & Grad-CAM heatmap\"| E2\n    end\n\n    %% CROSS-SECTION DATA FLOWS\n    D1 -.->|\"Raw PNG image files\"| P3\n    D2 -.->|\"Partition assignments & class labels\"| P3\n\n    D1 -.->|\"Held-out test images (900 PNGs)\"| P5\n    D2 -.->|\"Test set ground-truth labels\"| P5\n\n    D3 -->|\"Trained weights & normalization parameters\"| P6\n    P6 -.->|\"Inference query log & generated heatmap\"| D4\n\n    %% Styling Classes\n    classDef titleStyle fill:#FFFFFF,stroke:#334155,stroke-width:1.5px,color:#0F172A;\n    classDef entityStyle fill:#F1F5F9,stroke:#64748B,stroke-width:2px,color:#0F172A;\n    classDef processStyle fill:#DFF3E2,stroke:#2F855A,stroke-width:2px,color:#0F172A;\n    classDef trainProcess fill:#FCE0DE,stroke:#C53030,stroke-width:2px,color:#0F172A;\n    classDef evalProcess fill:#EDE2FA,stroke:#6B46C1,stroke-width:2px,color:#0F172A;\n    classDef inferProcess fill:#FFF0C2,stroke:#B7791F,stroke-width:2px,color:#0F172A;\n    classDef storeStyle fill:#E2E8F0,stroke:#475569,stroke-width:2px,color:#0F172A;\n\n    class TitleBlock,TitleDesc titleStyle;\n    class E1,E2 entityStyle;\n    class P1,P2,P3 processStyle;\n    class P4 trainProcess;\n    class P5 evalProcess;\n    class P6 inferProcess;\n    class D1,D2,D3,D4 storeStyle;\n";
+    let scale = 1.0;
+    let panX = 40;
+    let panY = 40;
+    let isDragging = false;
+    let startX = 0, startY = 0;
+
+    const viewport = document.getElementById('viewport');
+    const stage = document.getElementById('diagram-stage');
+    const renderTarget = document.getElementById('render-target');
+    const zoomText = document.getElementById('zoom-text');
+
+    function updateTransform() {
+      stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      zoomText.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function fitToScreen() {
+      const svg = renderTarget.querySelector('svg');
+      if (!svg) return;
+      const vpW = viewport.clientWidth - 80;
+      const vpH = viewport.clientHeight - 80;
+      const svgRect = svg.getBoundingClientRect();
+      const rawW = svg.viewBox ? svg.viewBox.baseVal.width : svgRect.width;
+      const rawH = svg.viewBox ? svg.viewBox.baseVal.height : svgRect.height;
+      scale = Math.min(vpW / rawW, vpH / rawH, 1.2);
+      scale = Math.max(scale, 0.2);
+      panX = Math.max(20, (viewport.clientWidth - (rawW * scale)) / 2);
+      panY = Math.max(20, (viewport.clientHeight - (rawH * scale)) / 2);
+      updateTransform();
+    }
+
+    mermaid.render('svg-diag', mmd).then(res => {
+      renderTarget.innerHTML = res.svg;
+      requestAnimationFrame(fitToScreen);
+    }).catch(err => {
+      renderTarget.innerHTML = `<div style="color:red">${err.message}</div>`;
+    });
+
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.toolbar')) return;
+      isDragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+      viewport.classList.add('grabbing');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      updateTransform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      viewport.classList.remove('grabbing');
+    });
+
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
+      const newScale = Math.min(Math.max(scale * zoomFactor, 0.15), 4.0);
+      const rect = viewport.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      panX = mouseX - (mouseX - panX) * (newScale / scale);
+      panY = mouseY - (mouseY - panY) * (newScale / scale);
+      scale = newScale;
+      updateTransform();
+    }, { passive: false });
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => { scale = Math.min(scale * 1.25, 4.0); updateTransform(); });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => { scale = Math.max(scale * 0.8, 0.15); updateTransform(); });
+    document.getElementById('btn-reset').addEventListener('click', () => { scale = 1.0; panX = 40; panY = 40; updateTransform(); });
+    document.getElementById('btn-fit').addEventListener('click', fitToScreen);
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) viewport.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    });
+    document.getElementById('btn-svg').addEventListener('click', () => {
+      const svg = renderTarget.querySelector('svg');
+      if (!svg) return;
+      const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'data-flow-diagram.svg';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>

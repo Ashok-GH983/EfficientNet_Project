@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+TBI-6000 data
+*.zip
+*.db
+*.sqlite
+*.docx
+artifacts/uploads
+artifacts/visualizations/gradcam
+artifacts/reports/figures
+frontend/node_modules
+system-design/render/node_modules
+__pycache__
+*.pyc

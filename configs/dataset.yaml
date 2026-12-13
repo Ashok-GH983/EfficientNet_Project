@@ -1,0 +1,37 @@
+# Dataset Configuration for TBI-6000 Brain CT Hemorrhage Classification
+dataset:
+  name: "TBI-6000"
+  description: "A Labeled Brain CT Dataset for 6 Different Types of Haemorrhage Classification"
+  raw_data_dir: "TBI-6000 data"          # Local default; configurable for Colab (/content/drive/...)
+  splits_dir: "data/splits"
+  report_dir: "artifacts/reports"
+  
+  classes:
+    - "epidural"
+    - "intraparenchymal"
+    - "intraventricular"
+    - "normal"
+    - "subarachnoid"
+    - "subdural"
+  num_classes: 6
+
+  split_ratios:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+  random_seed: 42
+
+  # Preprocessing specifications
+  input_resolution: [384, 384]         # V2: larger input for better spatial detail (was 300x300)
+  original_resolution: [512, 512]      # Raw CT slice dimensions
+  expected_channels: 3                 # Expanded from 1-channel grayscale to 3-channel RGB for ImageNet weights
+  
+  # ImageNet standard normalization constants
+  normalization:
+    mean: [0.485, 0.456, 0.406]
+    std: [0.229, 0.224, 0.225]
+
+  # Leakage prevention
+  leakage_prevention:
+    group_by_base_id: true             # Group base images and pre-augmented versions into the same split
+    handle_odd_resolutions: "resize"   # Standardize non-512x512 images (e.g. ID_315_subdural 512x666)

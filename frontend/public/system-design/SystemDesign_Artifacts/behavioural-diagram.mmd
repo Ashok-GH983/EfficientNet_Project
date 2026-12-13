@@ -1,0 +1,58 @@
+sequenceDiagram
+    autonumber
+    actor User as Researcher / Clinician
+    participant UI as Inference UI / CLI (Proposed)
+    participant Val as Input Validator
+    participant Prep as Preprocessing Pipeline
+    participant Model as Trained EfficientNet-B3 + CBAM
+    participant Formatter as Prediction Formatter
+    participant GradCAM as Grad-CAM Explainer (Optional)
+
+    Note over User,GradCAM: Proposed Inference & Decision-Support Interaction Flow (Academic Prototype - Not a Certified Medical Device)
+
+    %% Step 1: User Request
+    User->>UI: Select brain CT PNG image and submit (Grad-CAM option enabled)
+    UI->>Val: Submit image bytes and filename for validation
+
+    %% Main Alternating Scenarios
+    alt Path A: Valid PNG Image and Full Analysis
+        Val->>Prep: Forward validated image array
+        Prep->>Prep: Standardize grayscale to 3-channel RGB
+        Prep->>Prep: Resize image to 300x300 px
+        Prep->>Prep: Normalize pixel intensity with backbone statistics
+        Prep->>Model: Forward preprocessed tensor [1, 3, 300, 300]
+        Model->>Model: Extract features via EfficientNet-B3 backbone
+        Model->>Model: Refine features with CBAM Channel and Spatial Attention
+        Model->>Model: Project to 6-class linear logits
+        Model->>Formatter: Return raw logits vector (length 6)
+        Formatter->>Formatter: Compute Softmax probabilities for 6 classes
+        Formatter->>Formatter: Identify top predicted class and confidence score
+
+        opt Grad-CAM Visualization Requested
+            Formatter->>GradCAM: Request feature map gradients for top class
+            GradCAM->>GradCAM: Compute class activation heatmap overlay
+            GradCAM-->>Formatter: Return Grad-CAM heatmap visualization
+        end
+
+        Formatter-->>UI: Return JSON results (predicted class, 6 probabilities, heatmap)
+        UI-->>User: Render prediction card, probability bar chart, and Grad-CAM heatmap
+        Note over User,UI: Disclaimer: Academic research prototype. Clinical diagnosis requires certified radiologist review.
+
+    else Path B: Corrupted or Non-PNG Image File
+        Val-->>UI: 400 Validation Error (Unreadable file / Invalid dimensions / Non-PNG)
+        UI-->>User: Display error message ("Please provide a valid, readable PNG brain CT image")
+        Note over Val,UI: Pipeline halts immediately. No model inference is executed.
+
+    else Path C: Missing Model Checkpoint
+        Val->>Prep: Forward validated image array
+        Prep->>Model: Request model status and device allocation
+        Model-->>Prep: Error: Model checkpoint weights missing or corrupted
+        Prep-->>UI: 500 Model Unavailable Error (Checkpoint not found)
+        UI-->>User: Alert: "Model checkpoint not loaded. Check model directory."
+
+    else Path D: Grad-CAM Visualization Failure (Soft Fallback)
+        Formatter->>GradCAM: Request activation map for top class
+        GradCAM-->>Formatter: Warning: Visualization failed (out of memory / hook error)
+        Formatter-->>UI: Return predictions with notice ("Grad-CAM heatmap unavailable")
+        UI-->>User: Display predicted class and 6 probabilities without heatmap
+    end

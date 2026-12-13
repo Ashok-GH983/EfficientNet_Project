@@ -1,0 +1,58 @@
+# Training and Optimization Configuration
+training:
+  seed: 42
+  device: "cuda"                      # Automatically falls back to 'cpu' if cuda unavailable
+  mixed_precision: true               # PyTorch torch.cuda.amp.autocast for faster training & lower VRAM
+  
+  # Hyperparameters
+  batch_size: 16                      # Conservative default for 4GB-16GB VRAM; can be adjusted in Colab
+  num_workers: 2                      # DataLoader workers (0 on Windows to avoid IPC issues if needed)
+  epochs: 25
+
+  # Staged Transfer Learning Strategy
+  # Stage 1: Train classifier head + CBAM with frozen backbone (warmup)
+  # Stage 2: Fine-tune entire network at lower learning rate
+  staged_training:
+    enabled: true
+    freeze_backbone_epochs: 5
+    frozen_lr: 0.001
+    unfrozen_lr: 0.0001
+
+  # Optimizer
+  optimizer:
+    name: "AdamW"
+    lr: 0.0003
+    weight_decay: 0.01
+    betas: [0.9, 0.999]
+
+  # Learning Rate Scheduler
+  scheduler:
+    name: "CosineAnnealingLR"
+    min_lr: 0.000001
+    warmup_epochs: 2
+
+  # Loss and Regularization
+  loss:
+    name: "cross_entropy"             # Multi-class single-label cross-entropy
+    label_smoothing: 0.05             # Slight smoothing to prevent overconfidence
+
+  # Validation and Checkpointing
+  checkpoint:
+    save_dir: "artifacts/checkpoints"
+    save_best_only: true
+    monitor_metric: "val_macro_f1"    # Key metric for imbalanced/multi-class evaluation
+    mode: "max"
+
+  # Early Stopping
+  early_stopping:
+    enabled: true
+    patience: 6
+    min_delta: 0.001
+
+  # Data Augmentation (Applied strictly to Training split only)
+  augmentation:
+    random_horizontal_flip_prob: 0.5
+    random_rotation_degrees: 15
+    color_jitter:
+      brightness: 0.1
+      contrast: 0.1

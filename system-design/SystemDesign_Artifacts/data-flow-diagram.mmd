@@ -1,0 +1,95 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#DCEBFA', 'edgeLabelBackground':'#FFFFFF', 'tertiaryColor': '#F8FAFC', 'fontFamily': 'Inter, system-ui, sans-serif'}}}%%
+flowchart TB
+    %% Title Header
+    subgraph TitleBlock ["<b>Level-1 Data Flow Diagram (DFD) — TBI-6000 CT Hemorrhage Detection</b>"]
+        direction TB
+        TitleDesc["EfficientNet-B3 + CBAM Architecture | Strict Separation of Offline Development & Online Decision Support | Academic Prototype"]
+    end
+
+    %% TOP SECTION: DATA INGESTION & DATA STORES
+    subgraph SectionData ["<b>Data Ingestion, Manifest Registration & Splitting</b>"]
+        direction LR
+
+        E1["<b>[E1] TBI-6000 Dataset Source</b><br/>6 Class Directories (1,000 PNGs/Class Reported):<br/><i>epidural, intraparenchymal, intraventricular,<br/>normal, subarachnoid, subdural</i>"]
+
+        subgraph IngestionProcesses ["<b>Ingestion & Partition Processes</b>"]
+            direction TB
+            P1["<b>[P1] 1.0 Validate & Register Dataset</b><br/>Verify PNG readability, resolution & counts"]
+            P2["<b>[P2] 2.0 Split Data & Partitions</b><br/>Group by patient ID if present; else 70/15/15"]
+        end
+
+        subgraph DataStoresTop ["<b>Dataset Stores</b>"]
+            direction TB
+            D1[("<b>(D1) Dataset Image Storage</b><br/>Validated 6-class PNG files on disk")]
+            D2[("<b>(D2) Dataset Manifest & Splits Store</b><br/>Image paths, class labels, split partitions,<br/>and anonymized patient IDs if present")]
+        end
+
+        E1 ==>|"Raw PNG images & folder labels"| P1
+        P1 -->|"Validated image paths"| D1
+        P1 -->|"Image metadata & inferred labels"| D2
+        D2 -->|"Image records & candidate metadata"| P2
+        P2 -->|"Assigned split partitions (Train / Val / Test)"| D2
+    end
+
+    %% MIDDLE SECTION: TRAINING, EVALUATION & ARTIFACT STORES
+    subgraph SectionModel ["<b>Offline Model Training, Validation & Evaluation</b>"]
+        direction LR
+
+        subgraph ModelProcesses ["<b>Model Training & Evaluation Processes</b>"]
+            direction TB
+            P3["<b>[P3] 3.0 Preprocess Image Batches</b><br/>Grayscale to 3-ch, resize 300x300, normalize, augment train"]
+            P4["<b>[P4] 4.0 Train EffNet-B3 + CBAM</b><br/>Forward pass, cross-entropy loss, backprop & checkpointing"]
+            P5["<b>[P5] 5.0 Evaluate Selected Model</b><br/>Evaluate on 900 held-out test images & generate Grad-CAM"]
+
+            P3 -->|"Augmented train tensors & validation tensors"| P4
+        end
+
+        subgraph ModelStores ["<b>Artifact Stores</b>"]
+            direction TB
+            D3[("<b>(D3) Model Checkpoints & Config Store</b><br/>Trained weights (best_model.pth)<br/>and preprocessing hyperparameters (config.json)")]
+            D4[("<b>(D4) Evaluation & Artifact Store</b><br/>Test metrics CSV, confusion matrices,<br/>ROC curves, and Grad-CAM sample heatmaps")]
+        end
+
+        P4 -->|"Optimal model weights & training config"| D3
+        D3 -->|"Trained model checkpoint (best_model.pth)"| P5
+        P5 -->|"Accuracy, F1 scores, confusion matrix & heatmaps"| D4
+    end
+
+    %% BOTTOM SECTION: ONLINE INFERENCE & DECISION SUPPORT
+    subgraph SectionInference ["<b>Online / Interactive Inference Workflow (Proposed Decision Support)</b>"]
+        direction LR
+
+        E2["<b>[E2] Researcher / Clinician User</b><br/>Interactive Web UI / CLI Client<br/>(Submits CT Slices & Reviews Diagnostics)"]
+
+        P6["<b>[P6] 6.0 Execute Inference & Grad-CAM</b><br/>Input validation, forward pass, Softmax probabilities,<br/>and optional activation heatmap generation"]
+
+        E2 ==>|"Target brain CT PNG & explainability request"| P6
+        P6 ==>|"Predicted class, 6-class confidence & Grad-CAM heatmap"| E2
+    end
+
+    %% CROSS-SECTION DATA FLOWS
+    D1 -.->|"Raw PNG image files"| P3
+    D2 -.->|"Partition assignments & class labels"| P3
+
+    D1 -.->|"Held-out test images (900 PNGs)"| P5
+    D2 -.->|"Test set ground-truth labels"| P5
+
+    D3 -->|"Trained weights & normalization parameters"| P6
+    P6 -.->|"Inference query log & generated heatmap"| D4
+
+    %% Styling Classes
+    classDef titleStyle fill:#FFFFFF,stroke:#334155,stroke-width:1.5px,color:#0F172A;
+    classDef entityStyle fill:#F1F5F9,stroke:#64748B,stroke-width:2px,color:#0F172A;
+    classDef processStyle fill:#DFF3E2,stroke:#2F855A,stroke-width:2px,color:#0F172A;
+    classDef trainProcess fill:#FCE0DE,stroke:#C53030,stroke-width:2px,color:#0F172A;
+    classDef evalProcess fill:#EDE2FA,stroke:#6B46C1,stroke-width:2px,color:#0F172A;
+    classDef inferProcess fill:#FFF0C2,stroke:#B7791F,stroke-width:2px,color:#0F172A;
+    classDef storeStyle fill:#E2E8F0,stroke:#475569,stroke-width:2px,color:#0F172A;
+
+    class TitleBlock,TitleDesc titleStyle;
+    class E1,E2 entityStyle;
+    class P1,P2,P3 processStyle;
+    class P4 trainProcess;
+    class P5 evalProcess;
+    class P6 inferProcess;
+    class D1,D2,D3,D4 storeStyle;
